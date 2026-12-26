@@ -198,6 +198,14 @@
     if (S.ws && S.ws.readyState === 1) S.ws.send(JSON.stringify(obj));
     else toast('Немає з’єднання');
   }
+  function sendWhenOpen(obj) {
+    if (S.ws && S.ws.readyState === 1) { S.ws.send(JSON.stringify(obj)); return; }
+    var tries = 0;
+    var timer = setInterval(function () {
+      if (S.ws && S.ws.readyState === 1) { clearInterval(timer); S.ws.send(JSON.stringify(obj)); }
+      else if (++tries > 40) { clearInterval(timer); toast('Немає з’єднання'); }
+    }, 150);
+  }
 
   function onMessage(m) {
     if (m.t === 'room') {
@@ -253,11 +261,11 @@
   }
 
   $('btnLocal').onclick = startLocal;
-  $('btnCreate').onclick = function () { S.mode = 'online'; S.wantReconnect = true; connect(); send({ t: 'create' }); };
+  $('btnCreate').onclick = function () { S.mode = 'online'; S.wantReconnect = true; connect(); sendWhenOpen({ t: 'create' }); };
   function joinRoom(code) {
     code = (code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
     if (code.length !== 4) { toast('Код — 4 символи'); return; }
-    S.mode = 'online'; S.wantReconnect = true; connect(); send({ t: 'join', room: code });
+    S.mode = 'online'; S.wantReconnect = true; connect(); sendWhenOpen({ t: 'join', room: code });
   }
   $('btnJoin').onclick = function () { joinRoom($('codeInput').value); };
   $('codeInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') joinRoom(this.value); });
