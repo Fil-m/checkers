@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12161d">
+<title>Шашки онлайн</title>
+<style>
+  :root{
+    --bg:#0f1319; --card:#171c25; --card2:#1e2530; --border:#2a3342;
+    --text:#e9edf3; --muted:#8b97a8; --accent:#8fbf6a;
+    --light:#e9dfc7; --dark:#7a8b5f;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans",sans-serif}
+  body{min-height:100dvh;background:radial-gradient(1200px 700px at 50% -10%,#1b2430 0%,#0f1319 60%)}
+  .wrap{max-width:560px;margin:0 auto;padding:14px 14px calc(18px + env(safe-area-inset-bottom))}
+  header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 2px 12px}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:19px}
+  .brand .k{font-size:24px;line-height:1}
+  .conn{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+  .conn i{width:7px;height:7px;border-radius:50%;background:#b04a4a;display:inline-block}
+  .conn.on i{background:var(--accent)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:16px}
+  .card + .card{margin-top:12px}
+  h2{margin:0 0 8px;font-size:17px}
+  p{margin:0 0 10px;color:var(--muted);font-size:14px;line-height:1.45}
+  .btn{appearance:none;border:0;border-radius:13px;padding:13px 16px;font-size:15px;font-weight:700;color:#0d1117;background:var(--accent);cursor:pointer;width:100%;font-family:inherit}
+  .btn:active{transform:scale(.99)}
+  .btn.sec{background:var(--card2);color:var(--text);border:1px solid var(--border)}
+  .btn.small{padding:9px 12px;font-size:13px;border-radius:11px;width:auto}
+  .btn:disabled{opacity:.45}
+  .row{display:flex;gap:8px;margin-top:10px}
+  .row .btn{flex:1}
+  .codein{width:100%;background:var(--card2);border:1px solid var(--border);color:var(--text);border-radius:13px;padding:13px 14px;font-size:18px;letter-spacing:3px;text-transform:uppercase;text-align:center;font-family:ui-monospace,Menlo,monospace}
+  .codein::placeholder{color:#59657a}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 2px 10px}
+  .status{font-size:15px;font-weight:700}
+  .status .sub{display:block;font-size:12px;font-weight:500;color:var(--accent);margin-top:2px}
+  .roomchip{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:var(--muted);background:var(--card);border:1px solid var(--border);padding:6px 10px;border-radius:10px;white-space:nowrap}
+  .boardbox{position:relative;border-radius:14px;overflow:hidden;box-shadow:0 12px 34px rgba(0,0,0,.45);border:1px solid #333c4c}
+  #board{display:grid;grid-template-columns:repeat(8,1fr);width:100%;aspect-ratio:1/1;user-select:none;touch-action:manipulation}
+  .sq{position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .sq.l{background:var(--light);cursor:default}
+  .sq.d{background:var(--dark)}
+  .pc{position:absolute;width:76%;height:76%;border-radius:50%;display:flex;align-items:center;justify-content:center;pointer-events:none;box-shadow:0 2px 4px rgba(0,0,0,.45), inset 0 -3px 5px rgba(0,0,0,.25), inset 0 2px 2px rgba(255,255,255,.28)}
+  .pc.w{background:radial-gradient(circle at 34% 28%, #fffdf6 0%, #eee6cf 55%, #bdb39b 100%);border:1px solid #9a917a}
+  .pc.b{background:radial-gradient(circle at 34% 28%, #51586a 0%, #262a34 55%, #101218 100%);border:1px solid #090b0f}
+  .pc::before{content:"";position:absolute;inset:16%;border-radius:50%;border:2px solid rgba(0,0,0,.13)}
+  .pc.b::before{border-color:rgba(255,255,255,.12)}
+  .pc .crown{position:relative;z-index:1;font-size:clamp(14px,4.6vmin,28px);line-height:1;font-weight:700}
+  .pc.w .crown{color:#8a6d1f}
+  .pc.b .crown{color:#e8c15a}
+  .sq.last::before{content:"";position:absolute;inset:0;background:rgba(255,205,80,.32)}
+  .sq.sel::after{content:"";position:absolute;inset:0;background:rgba(120,200,120,.5)}
+  .sq.chain::after{content:"";position:absolute;inset:0;background:rgba(120,200,120,.28)}
+  .sq .dot{position:absolute;width:26%;height:26%;border-radius:50%;background:rgba(20,30,20,.45);pointer-events:none;z-index:2}
+  .sq.cap .dot{width:84%;height:84%;background:transparent;border:5px solid rgba(230,80,80,.75)}
+  .sq .coord{position:absolute;font-size:9px;font-weight:700;opacity:.5;pointer-events:none}
+  .sq .coord.f{right:3px;bottom:2px}
+  .sq .coord.r{left:3px;top:2px}
+  .sq.l .coord{color:#5b5238} .sq.d .coord{color:#2f3a25}
+  .players{display:flex;justify-content:space-between;align-items:center;margin:10px 2px 0;font-size:13px;color:var(--muted)}
+  .players b{color:var(--text)}
+  .under{display:flex;gap:8px;align-items:center;margin-top:10px}
+  .under .btn{flex:1}
+  .moves{margin-top:10px;max-height:96px;overflow:auto;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;line-height:1.7;color:var(--muted);background:var(--card);border:1px solid var(--border);border-radius:12px;padding:8px 12px;white-space:pre-wrap;word-break:break-word}
+  .wait{position:absolute;inset:0;background:rgba(10,13,18,.84);backdrop-filter:blur(3px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:22px;text-align:center;gap:6px;z-index:5}
+  .wait h3{margin:0;font-size:17px}
+  .wait p{margin:0 0 8px}
+  .wait .link{font-family:ui-monospace,Menlo,monospace;font-size:13px;background:#0d1118;border:1px solid var(--border);border-radius:10px;padding:9px 12px;max-width:100%;overflow-wrap:anywhere;color:#cfe0f5}
+  .wait .btn{width:auto;padding:11px 18px}
+  .hidden{display:none!important}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#2c3646;border:1px solid #3c4a60;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;z-index:50;opacity:0;transition:opacity .25s;pointer-events:none;max-width:88vw;text-align:center}
+  .toast.show{opacity:1}
+  .drawbar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#2a2338;border:1px solid #4a3d63;border-radius:12px;padding:10px 12px;margin-top:10px;font-size:13px}
+  .drawbar .btn{width:auto;padding:8px 12px;font-size:13px}
+  footer{margin-top:18px;text-align:center;color:#5c687a;font-size:11.5px}
+  footer a{color:#7d8aa0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><span class="k">⛀⛁</span><span>Шашки онлайн</span></div>
+    <div class="conn" id="conn"><i></i><span id="connText">офлайн</span></div>
+  </header>
+
+  <section id="lobby">
+    <div class="card">
+      <h2>Гра на одному пристрої</h2>
+      <p>Двоє гравців за одним телефоном чи комп'ютером. Без інтернету, без кімнат.</p>
+      <button class="btn" id="btnLocal">Почати гру</button>
+    </div>
+    <div class="card">
+      <h2>Грати онлайн</h2>
+      <p>Створіть кімнату й надішліть супернику код або посилання. Ви будете білими.</p>
+      <button class="btn" id="btnCreate">Створити кімнату</button>
+      <div class="row">
+        <input class="codein" id="codeInput" maxlength="4" placeholder="КОД" autocomplete="off" autocapitalize="characters">
+        <button class="btn sec" id="btnJoin" style="flex:0 0 42%">Увійти</button>
+      </div>
+    </div>
+    <div class="card hidden" id="inviteCard">
+      <h2>Вас запрошено</h2>
+      <p>Кімната <b id="inviteCode"></b>. Натисніть, щоб увійти в гру чорними.</p>
+      <button class="btn" id="btnAccept">Приєднатися до кімнати</button>
+    </div>
+  </section>
+
+  <section id="game" class="hidden">
+    <div class="topbar">
+      <div class="status" id="statusText">—</div>
+      <div class="roomchip" id="roomChip">локально</div>
+    </div>
+    <div class="boardbox">
+      <div id="board"></div>
+      <div class="wait hidden" id="waitOverlay">
+        <h3>Очікуємо суперника</h3>
+        <p>Надішліть йому код кімнати або посилання:</p>
+        <div class="link" id="waitLink"></div>
+        <button class="btn" id="btnCopyLink">Скопіювати посилання</button>
+      </div>
+    </div>
+    <div class="players">
+      <div>Білі: <b id="wCount">12</b></div>
+      <div id="oppState">—</div>
+      <div>Чорні: <b id="bCount">12</b></div>
+    </div>
+    <div class="drawbar hidden" id="drawBar">
+      <span>Суперник пропонує нічию.</span>
+      <span><button class="btn small" id="btnDrawYes">Так</button> <button class="btn small sec" id="btnDrawNo">Ні</button></span>
+    </div>
+    <div class="under" id="localBar">
+      <button class="btn sec" id="btnUndo">Скасувати хід</button>
+      <button class="btn sec" id="btnFlip">Перевернути</button>
+    </div>
+    <div class="under" id="onlineBar">
+      <button class="btn sec" id="btnDraw">Нічия</button>
+      <button class="btn sec" id="btnResign">Здатися</button>
+    </div>
+    <button class="btn hidden" id="btnRematch" style="margin-top:8px">Нова гра</button>
+    <button class="btn sec hidden" id="btnNewLocal" style="margin-top:8px">Нова гра (на одному пристрої)</button>
+    <div class="moves" id="moves">Ходів ще немає</div>
+    <button class="btn sec" id="btnLeave" style="margin-top:8px">Вийти в меню</button>
+  </section>
+
+  <footer>Шашки онлайн · без реєстрації · <a href="https://fil-m.github.io/chess/">chess</a></footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="engine.js"></script>
+<script>
+(function () {
+  'use strict';
+  var WS_URL = (location.protocol === 'https:')
+    ? 'wss://checkers.116-203-217-173.sslip.io'
+    : 'ws://' + (location.hostname || 'localhost') + ':8086';
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  var S = {
+    ws: null, connected: false, mode: null, // 'local' | 'online'
+    room: null, color: 'w', token: null,
+    game: null,          // локальний рушій (local) або реконструкція стану (online)
+    board: null, turn: 'w',
+    history: [], lastMove: null, status: null,
+    oppOnline: false, seats: { w: false, b: false }, drawOffer: null,
+    sel: null, chain: [], cand: [], targets: [], flip: false,
+    snapshots: [], reconnectTimer: null, wantReconnect: false
+  };
+
+  function toast(t) {
+    var el = $('toast'); el.textContent = t; el.classList.add('show');
+    clearTimeout(el._t); el._t = setTimeout(function () { el.classList.remove('show'); }, 2200);
+  }
+  function setConn(on) {
+    S.connected = on === true && S.mode !== 'local';
+    $('conn').classList.toggle('on', S.connected);
+    $('connText').textContent = S.mode === 'local' ? 'локально' : (on ? 'онлайн' : 'офлайн');
+  }
+
+  /* ---------------- WebSocket ---------------- */
+  function connect() {
+    if (S.mode === 'local') return;
+    if (S.ws && (S.ws.readyState === 0 || S.ws.readyState === 1)) return;
+    try { S.ws = new WebSocket(WS_URL); } catch (e) { scheduleReconnect(); return; }
+    S.ws.onopen = function () {
+      setConn(true);
+      if (S.room && S.token) send({ t: 'resume', room: S.room, token: S.token });
+    };
+    S.ws.onmessage = function (ev) { var m; try { m = JSON.parse(ev.data); } catch (e) { return; } onMessage(m); };
+    S.ws.onclose = function () { setConn(false); if (S.wantReconnect) scheduleReconnect(); };
+    S.ws.onerror = function () { try { S.ws.close(); } catch (e) {} };
+  }
+  function scheduleReconnect() { clearTimeout(S.reconnectTimer); S.reconnectTimer = setTimeout(connect, 1800); }
+  function send(obj) {
+    if (S.ws && S.ws.readyState === 1) S.ws.send(JSON.stringify(obj));
+    else toast('Немає з’єднання');
+  }
+
+  function onMessage(m) {
+    if (m.t === 'room') {
+      S.room = m.room; S.color = m.color; S.token = m.token; S.mode = 'online';
+      try { sessionStorage.setItem('chk_tok_' + m.room, m.token); } catch (e) {}
+      history.replaceState(null, '', '?room=' + m.room);
+      S.wantReconnect = true;
+      showGame();
+      return;
+    }
+    if (m.t === 'state') {
+      S.room = m.room || S.room; S.color = m.yourColor || S.color;
+      S.board = m.board.slice(); S.turn = m.turn;
+      S.history = m.history || []; S.lastMove = m.lastMove || null;
+      S.status = m.status || null; S.oppOnline = !!m.opponentOnline;
+      S.seats = m.seats || S.seats; S.drawOffer = m.drawOffer || null;
+      S.sel = null; S.chain = []; S.cand = []; S.targets = [];
+      S.game = null;
+      render();
+      return;
+    }
+    if (m.t === 'drawOffer') { S.drawOffer = m.from || 'w'; render(); return; }
+    if (m.t === 'error') { toast(m.message || 'Помилка'); return; }
+  }
+
+  /* ---------------- режими ---------------- */
+  function startLocal() {
+    S.mode = 'local'; S.room = null; S.token = null; S.wantReconnect = false;
+    S.game = new CheckersEngine.Game(); S.snapshots = [];
+    S.board = S.game.board.slice(); S.turn = 'w';
+    S.history = []; S.lastMove = null; S.status = null;
+    S.sel = null; S.chain = []; S.cand = []; S.targets = [];
+    S.flip = false;
+    history.replaceState(null, '', location.pathname);
+    setConn(false);
+    showGame();
+  }
+  function showGame() {
+    $('lobby').classList.add('hidden');
+    $('game').classList.remove('hidden');
+    $('localBar').classList.toggle('hidden', S.mode !== 'local');
+    $('onlineBar').classList.toggle('hidden', S.mode === 'local');
+    $('roomChip').textContent = S.mode === 'local' ? 'локально' : ('кімната ' + (S.room || '—'));
+    render();
+  }
+  function leaveToLobby() {
+    S.wantReconnect = false;
+    if (S.ws) { try { S.mode = 'online'; S.ws.close(); } catch (e) {} }
+    S.mode = null; S.room = null; S.token = null; S.game = null; S.board = null; S.status = null; S.history = [];
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    $('game').classList.add('hidden'); $('lobby').classList.remove('hidden');
+    setConn(false);
+  }
+
+  $('btnLocal').onclick = startLocal;
+  $('btnCreate').onclick = function () { S.mode = 'online'; S.wantReconnect = true; connect(); send({ t: 'create' }); };
+  function joinRoom(code) {
+    code = (code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+    if (code.length !== 4) { toast('Код — 4 символи'); return; }
+    S.mode = 'online'; S.wantReconnect = true; connect(); send({ t: 'join', room: code });
+  }
+  $('btnJoin').onclick = function () { joinRoom($('codeInput').value); };
+  $('codeInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') joinRoom(this.value); });
+  $('btnAccept').onclick = function () { joinRoom($('inviteCode').textContent); };
+  $('btnLeave').onclick = leaveToLobby;
+  $('btnNewLocal').onclick = startLocal;
+
+  /* ---------------- логіка ходів ---------------- */
+  function engineState() {
+    // повертає об’єкт з board/turn для генерації ходів
+    var g = new CheckersEngine.Game();
+    g.board = S.board.slice(); g.turn = S.turn;
+    return g;
+  }
+  function myTurn() { return S.mode === 'local' || S.turn === S.color; }
+  function isPlayable(i) { return CheckersEngine.playable(i); }
+
+  function legalAll() {
+    if (S.status && S.status.over) return [];
+    return engineState().legalMoves();
+  }
+
+  function clickSquare(idx) {
+    if (S.status && S.status.over) return;
+    if (!myTurn()) return;
+    var all = legalAll();
+    if (!all.length) return;
+
+    if (S.chain.length) {
+      // триває бій: дозволені лише наступні клітинки
+      if (S.targets.indexOf(idx) >= 0) stepChoice(idx);
+      return;
+    }
+    var moves = all.filter(function (m) { return m.from === idx; });
+    if (!moves.length) {
+      if (S.sel !== null) { S.sel = null; S.cand = []; S.targets = []; render(); }
+      return;
+    }
+    S.sel = idx; S.chain = [idx]; S.cand = moves;
+    S.targets = uniq(moves.map(function (m) { return m.seq[1]; }));
+    render();
+  }
+
+  function uniq(a) { var o = []; a.forEach(function (x) { if (o.indexOf(x) < 0) o.push(x); }); return o; }
+
+  function stepChoice(idx) {
+    S.chain.push(idx);
+    S.cand = S.cand.filter(function (m) {
+      for (var k = 0; k < S.chain.length; k++) if (m.seq[k] !== S.chain[k]) return false;
+      return true;
+    });
+    if (!S.cand.length) { S.chain = []; S.sel = null; render(); return; }
+    var complete = S.cand.filter(function (m) { return m.seq.length === S.chain.length; });
+    if (complete.length) { commitMove(complete[0].seq); return; }
+    S.targets = uniq(S.cand.map(function (m) { return m.seq[S.chain.length]; }));
+    render();
+  }
+
+  function commitMove(seq) {
+    if (S.mode === 'local') {
+      S.snapshots.push({
+        board: S.board.slice(), turn: S.turn, history: S.history.slice(),
+        lastMove: S.lastMove ? JSON.parse(JSON.stringify(S.lastMove)) : null
+      });
+      var rec = S.game.move(seq);
+      if (!rec) { S.sel = null; S.chain = []; render(); return; }
+      S.board = S.game.board.slice(); S.turn = S.game.turn;
+      S.history = S.game.history.map(function (h) { return h.notation; });
+      S.lastMove = { from: rec.from, to: rec.to, seq: rec.seq, caps: rec.caps };
+      S.status = S.game.status();
+      S.sel = null; S.chain = []; S.cand = []; S.targets = [];
+      render();
+    } else {
+      S.sel = null; S.chain = []; S.cand = []; S.targets = [];
+      render();
+      send({ t: 'move', seq: seq });
+    }
+  }
+
+  function undoLocal() {
+    if (S.mode !== 'local' || !S.snapshots.length) return;
+    var s = S.snapshots.pop();
+    S.board = s.board; S.turn = s.turn; S.history = s.history; S.lastMove = s.lastMove;
+    S.game = engineState(); // перебудувати
+    S.game.history = [];
+    S.status = null; S.sel = null; S.chain = []; S.cand = []; S.targets = [];
+    S.status = S.game.status();
+    render();
+  }
+
+  /* ---------------- рендер ---------------- */
+  function render() {
+    if (!S.board) return;
+    var me = S.color, st = S.status || { over: false };
+    var main = '', sub = '';
+
+    if (st.over) {
+      if (st.reason === 'no_moves' || st.reason === 'resign') {
+        if (S.mode === 'local') main = st.winner === 'w' ? 'Перемогли білі' : 'Перемогли чорні';
+        else main = st.winner === me ? 'Ви перемогли' : 'Ви програли';
+        if (st.reason === 'resign') sub = 'Здача';
+        else sub = 'Немає ходів';
+      } else if (st.reason === 'agreement') { main = 'Нічия за згодою'; }
+      else if (st.reason === 'threefold') { main = 'Нічия: триразова позиція'; }
+      else if (st.reason === 'long') { main = 'Нічия: 30 ходів без взяття'; }
+      else main = 'Гра закінчена';
+    } else if (S.mode === 'online' && !S.oppOnline) {
+      main = 'Очікуємо суперника…';
+    } else {
+      if (S.mode === 'local') main = S.turn === 'w' ? 'Хід білих' : 'Хід чорних';
+      else main = S.turn === me ? 'Ваш хід' : 'Хід суперника';
+      var all = legalAll();
+      var caps = all.filter(function (m) { return m.isCapture; });
+      if (caps.length) sub = 'Бити обов’язково!';
+      else if (S.chain.length) sub = 'Продовжуйте бій';
+    }
+    $('statusText').innerHTML = esc(main) + (sub ? '<span class="sub">' + esc(sub) + '</span>' : '');
+
+    var wc = 0, bc = 0;
+    for (var q = 0; q < 64; q++) { if (S.board[q] === 'w' || S.board[q] === 'W') wc++; else if (S.board[q]) bc++; }
+    $('wCount').textContent = wc; $('bCount').textContent = bc;
+
+    if (S.mode === 'local') {
+      $('oppState').textContent = 'один пристрій';
+    } else {
+      $('oppState').textContent = S.oppOnline ? 'суперник: онлайн' : 'суперник: офлайн';
+    }
+
+    var waiting = S.mode === 'online' && !S.oppOnline && !st.over;
+    $('waitOverlay').classList.toggle('hidden', !waiting);
+    if (waiting) {
+      var link = location.origin + location.pathname + '?room=' + (S.room || '');
+      $('waitLink').textContent = link; $('waitLink').dataset.link = link;
+    }
+    $('drawBar').classList.toggle('hidden', !(S.mode === 'online' && S.drawOffer && S.drawOffer !== me && !st.over));
+    $('btnRematch').classList.toggle('hidden', !(st.over && S.mode === 'online'));
+    $('btnNewLocal').classList.toggle('hidden', !(st.over && S.mode === 'local'));
+    $('btnResign').disabled = !!st.over; $('btnDraw').disabled = !!st.over;
+    $('btnUndo').disabled = S.mode !== 'local' || !S.snapshots.length;
+
+    // список ходів
+    var mv = '';
+    for (var k = 0; k < S.history.length; k += 2) {
+      mv += (k / 2 + 1) + '. ' + S.history[k] + (S.history[k + 1] ? ' ' + S.history[k + 1] : '') + (k + 2 < S.history.length ? '\n' : '');
+    }
+    $('moves').textContent = mv || 'Ходів ще немає';
+
+    // дошка
+    var flipped = S.mode === 'online' ? (S.color === 'b') : S.flip;
+    var frag = document.createDocumentFragment();
+    var last = S.lastMove;
+    for (var i = 0; i < 64; i++) {
+      var idx = flipped ? 63 - i : i;
+      var r = idx >> 3, c = idx & 7;
+      var d = document.createElement('div');
+      d.className = 'sq ' + (isPlayable(idx) ? 'd' : 'l');
+      d.dataset.i = idx;
+
+      if (last && last.seq.indexOf(idx) >= 0) d.classList.add('last');
+      if (S.sel === idx || S.chain.indexOf(idx) >= 0) d.classList.add(S.chain.length && S.chain.indexOf(idx) >= 0 && S.chain.length > 1 ? 'chain' : (S.sel === idx ? 'sel' : 'chain'));
+      if (S.sel === idx) d.classList.add('sel');
+
+      var p = S.board[idx];
+      if (p) {
+        var el = document.createElement('div');
+        el.className = 'pc ' + (p === 'w' || p === 'W' ? 'w' : 'b') + (p === 'W' || p === 'B' ? ' king' : '');
+        if (p === 'W' || p === 'B') {
+          var cr = document.createElement('span'); cr.className = 'crown'; cr.textContent = '♛'; el.appendChild(cr);
+        }
+        d.appendChild(el);
+      }
+      if (S.targets.indexOf(idx) >= 0) {
+        if (p) d.classList.add('cap');
+        var dot = document.createElement('span'); dot.className = 'dot'; d.appendChild(dot);
+      }
+      // координати
+      var showF = flipped ? (r === 0) : (r === 7);
+      var showR = flipped ? (c === 7) : (c === 0);
+      if (showF) { var cf = document.createElement('span'); cf.className = 'coord f'; cf.textContent = 'abcdefgh'[c]; d.appendChild(cf); }
+      if (showR) { var cr2 = document.createElement('span'); cr2.className = 'coord r'; cr2.textContent = 8 - r; d.appendChild(cr2); }
+
+      frag.appendChild(d);
+    }
+    var b = $('board'); b.innerHTML = ''; b.appendChild(frag);
+  }
+
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  $('board').addEventListener('click', function (e) {
+    var el = e.target.closest('.sq'); if (!el) return;
+    clickSquare(+el.dataset.i);
+  });
+
+  /* ---------------- кнопки ---------------- */
+  $('btnCopyLink').onclick = function () {
+    var link = $('waitLink').dataset.link || (location.origin + location.pathname + '?room=' + S.room);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(link).then(function () { toast('Посилання скопійовано'); }, function () { fallbackCopy(link); });
+    } else fallbackCopy(link);
+  };
+  function fallbackCopy(txt) {
+    var ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast('Посилання скопійовано'); } catch (e) { toast('Не вдалося скопіювати'); }
+    document.body.removeChild(ta);
+  }
+  $('btnUndo').onclick = undoLocal;
+  $('btnFlip').onclick = function () { S.flip = !S.flip; render(); };
+  $('btnResign').onclick = function () { if (confirm('Здатися?')) send({ t: 'resign' }); };
+  $('btnDraw').onclick = function () { send({ t: 'draw' }); toast('Пропозиція нічиєї надіслана'); };
+  $('btnDrawYes').onclick = function () { send({ t: 'drawYes' }); };
+  $('btnDrawNo').onclick = function () { send({ t: 'drawNo' }); };
+  $('btnRematch').onclick = function () { send({ t: 'rematch' }); };
+
+  /* ---------------- старт ---------------- */
+  (function boot() {
+    var q = new URLSearchParams(location.search);
+    var room = (q.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+    if (room) {
+      var tok = null;
+      try { tok = sessionStorage.getItem('chk_tok_' + room); } catch (e) {}
+      if (tok) {
+        S.mode = 'online'; S.room = room; S.token = tok; S.wantReconnect = true;
+        connect();
+        var tryResume = function () {
+          if (S.ws && S.ws.readyState === 1) send({ t: 'resume', room: room, token: tok });
+          else setTimeout(tryResume, 300);
+        };
+        tryResume();
+      } else {
+        $('inviteCard').classList.remove('hidden');
+        $('inviteCode').textContent = room;
+        $('codeInput').value = room;
+      }
+    }
+  })();
+})();
+</script>
+</body>
+</html>
