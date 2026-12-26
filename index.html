@@ -379,8 +379,8 @@
       else main = S.turn === me ? 'Ваш хід' : 'Хід суперника';
       var all = legalAll();
       var caps = all.filter(function (m) { return m.isCapture; });
-      if (caps.length) sub = 'Бити обов’язково!';
-      else if (S.chain.length) sub = 'Продовжуйте бій';
+      if (S.chain.length > 1) sub = 'Продовжуйте бій';
+      else if (caps.length) sub = 'Бити обов’язково!';
     }
     $('statusText').innerHTML = esc(main) + (sub ? '<span class="sub">' + esc(sub) + '</span>' : '');
 
