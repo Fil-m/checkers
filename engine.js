@@ -129,7 +129,7 @@
           if (nr2 < 0 || nr2 > 7 || nc2 < 0 || nc2 > 7) continue;
           var j2 = nr2 * 8 + nc2;
           if (b[j2]) continue;
-          moves.push({ seq: [i, j2], caps: [], isCapture: false, promo: (color === 'w' && nr2 === 0) || (color === 'b' && nr2 === 7) });
+          moves.push({ seq: [i, j2], from: i, caps: [], isCapture: false, promo: (color === 'w' && nr2 === 0) || (color === 'b' && nr2 === 7) });
         }
       } else {
         for (var d2 = 0; d2 < 4; d2++) {
@@ -137,7 +137,7 @@
           while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8) {
             var jj = rr * 8 + cc;
             if (b[jj]) break;
-            moves.push({ seq: [i, jj], caps: [], isCapture: false, promo: false });
+            moves.push({ seq: [i, jj], from: i, caps: [], isCapture: false, promo: false });
             rr += DIRS[d2][0]; cc += DIRS[d2][1];
           }
         }
